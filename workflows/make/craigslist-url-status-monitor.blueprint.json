@@ -1,0 +1,57 @@
+{
+  "name": "Craigslist Direct URL Status & Removal Monitor (RapidAPI)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {},
+      "mapper": {
+        "url": "https://craigslist-real-estate-scraper.p.rapidapi.com/",
+        "method": "post",
+        "headers": [
+          { "name": "Content-Type", "value": "application/json" },
+          { "name": "x-rapidapi-host", "value": "craigslist-real-estate-scraper.p.rapidapi.com" },
+          { "name": "x-rapidapi-key", "value": "{{YOUR_RAPIDAPI_KEY}}" }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"mode\":\"direct_urls\",\"listingUrls\":[\"https://sfbay.craigslist.org/eby/apa/d/pittsburg-2125-2br-918ft-bath-in/8007228309.html\"],\"maxListings\":10,\"includePhotos\":false,\"includeContactInfo\":true,\"includeLeadScore\":true}",
+        "parseResponse": true
+      },
+      "metadata": { "designer": { "x": 0, "y": 0 }, "expect": [] }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": { "array": "{{1.data}}" },
+      "metadata": { "designer": { "x": 300, "y": 0 } }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          { "name": "post_id", "value": "{{2.post_id}}" },
+          { "name": "url", "value": "{{2.url}}" },
+          { "name": "is_deleted", "value": "{{2.isDeleted}}" },
+          { "name": "removed_reason", "value": "{{2.removedReason}}" },
+          { "name": "price", "value": "{{2.price}}" },
+          { "name": "contact_available", "value": "{{2.contact_available}}" },
+          { "name": "scraped_at", "value": "{{2.scraped_at}}" }
+        ],
+        "scope": "roundtrip"
+      },
+      "metadata": { "designer": { "x": 600, "y": 0 } }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": { "roundtrips": 1, "maxErrors": 3, "autoCommit": true, "sequential": false }
+  }
+}

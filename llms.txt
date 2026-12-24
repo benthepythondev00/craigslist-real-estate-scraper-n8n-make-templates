@@ -1,0 +1,21 @@
+# Craigslist Real Estate Scraper n8n & Make Workflow Templates
+
+> Ready-to-import MIT-licensed n8n workflows and Make.com scenario blueprints for the Craigslist Real Estate Scraper API on RapidAPI. Automates FSBO lead scoring, below-median rental deal alerts, and direct URL removal monitoring without a browser.
+
+## Workflows and Blueprints
+- [FSBO & Rental Lead Scorer (n8n)](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/workflows/n8n/craigslist-fsbo-lead-scorer.json)
+- [Underpriced Rental Deal Alerts (n8n)](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/workflows/n8n/craigslist-underpriced-rental-alerts.json)
+- [Direct URL Status & Removal Monitor (n8n)](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/workflows/n8n/craigslist-url-status-monitor.json)
+- [FSBO & Rental Lead Scorer (Make.com)](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/workflows/make/craigslist-fsbo-lead-scorer.blueprint.json)
+- [Underpriced Rental Deal Alerts (Make.com)](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/workflows/make/craigslist-underpriced-rental-alerts.blueprint.json)
+- [Direct URL Status & Removal Monitor (Make.com)](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/workflows/make/craigslist-url-status-monitor.blueprint.json)
+
+## Quickstarts and Live Sample
+- [cURL Quickstart](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/examples/curl_quickstart.sh)
+- [Node.js Example](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/examples/search_listings.mjs)
+- [Python Example](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/examples/search_listings.py)
+- [Live Sample Response](https://github.com/benthepythondev00/craigslist-real-estate-scraper-n8n-make-templates/blob/main/examples/live-sample-response.json)
+
+## Related Links
+- [RapidAPI Listing](https://rapidapi.com/benthepythondev0/api/craigslist-real-estate-scraper)
+- [Companion MIT MCP Server](https://github.com/benthepythondev00/craigslist-real-estate-scraper-mcp)

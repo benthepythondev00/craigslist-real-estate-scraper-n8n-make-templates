@@ -1,0 +1,91 @@
+{
+  "name": "Craigslist Direct URL Status & Removal Monitor (RapidAPI)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "node-daily-trigger",
+      "name": "Daily Watchlist Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-urls",
+              "name": "listingUrls",
+              "value": "={{ [\"https://sfbay.craigslist.org/eby/apa/d/pittsburg-2125-2br-918ft-bath-in/8007228309.html\"] }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-urls",
+      "name": "Set Tracked URLs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://craigslist-real-estate-scraper.p.rapidapi.com/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "x-rapidapi-host", "value": "craigslist-real-estate-scraper.p.rapidapi.com" },
+            { "name": "x-rapidapi-key", "value": "={{ $env.RAPIDAPI_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'direct_urls', listingUrls: $json.listingUrls, maxListings: 10, includePhotos: false, includeContactInfo: true, includeLeadScore: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "node-check-urls",
+      "name": "Check Tracked Craigslist URLs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.all().flatMap((item) => (Array.isArray(item.json) ? item.json : [item.json]));\nreturn raw\n  .filter((row) => row && (row.post_id || row.url))\n  .map((row) => ({\n    json: {\n      checked_at: row.scraped_at || new Date().toISOString(),\n      post_id: row.post_id || '',\n      url: row.url || '',\n      status: row.isDeleted === true ? 'removed' : 'active',\n      removed_reason: row.removedReason || '',\n      title: row.title || '',\n      price: row.price ?? null,\n      contact_available: Boolean(row.contact_available),\n      lead_score: row.lead_score ?? null\n    }\n  }));"
+      },
+      "id": "node-classify-status",
+      "name": "Classify Active vs Removed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    }
+  ],
+  "connections": {
+    "Daily Watchlist Trigger": {
+      "main": [[{ "node": "Set Tracked URLs", "type": "main", "index": 0 }]]
+    },
+    "Set Tracked URLs": {
+      "main": [[{ "node": "Check Tracked Craigslist URLs", "type": "main", "index": 0 }]]
+    },
+    "Check Tracked Craigslist URLs": {
+      "main": [[{ "node": "Classify Active vs Removed", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "craigslist" }, { "name": "monitoring" }, { "name": "rapidapi" }]
+}

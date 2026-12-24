@@ -1,0 +1,89 @@
+{
+  "name": "Craigslist Underpriced Rental Deal Alerts (RapidAPI)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "node-daily-trigger",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "assign-city", "name": "city", "value": "sfbay", "type": "string" },
+            { "id": "assign-min-beds", "name": "minBedrooms", "value": 2, "type": "number" },
+            { "id": "assign-max-price", "name": "maxPrice", "value": 4500, "type": "number" },
+            { "id": "assign-max-pct", "name": "maxPriceVsMedianPct", "value": -10, "type": "number" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-deal-rules",
+      "name": "Set Deal Thresholds",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://craigslist-real-estate-scraper.p.rapidapi.com/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "x-rapidapi-host", "value": "craigslist-real-estate-scraper.p.rapidapi.com" },
+            { "name": "x-rapidapi-key", "value": "={{ $env.RAPIDAPI_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'search', city: $json.city, category: 'apa', minBedrooms: $json.minBedrooms, maxPrice: $json.maxPrice, maxListings: 10, includePhotos: true, includeContactInfo: true, includeLeadScore: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "node-fetch-rentals",
+      "name": "Fetch Craigslist Rentals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rules = $('Set Deal Thresholds').first().json || {};\nconst threshold = Number(rules.maxPriceVsMedianPct ?? -10);\nconst raw = $input.all().flatMap((item) => (Array.isArray(item.json) ? item.json : [item.json]));\nreturn raw\n  .filter((row) => row && row.post_id && row.possibleScam !== true && typeof row.priceVsMedianPct === 'number' && row.priceVsMedianPct <= threshold)\n  .sort((a, b) => a.priceVsMedianPct - b.priceVsMedianPct)\n  .map((row) => ({\n    json: {\n      alert_headline: `$${row.price}/mo (${row.priceVsMedianPct}% vs median) - ${row.title}`,\n      post_id: row.post_id,\n      price: row.price,\n      median_group: row.medianGroup || '',\n      median_group_price: row.medianGroupPrice ?? null,\n      price_vs_median_pct: row.priceVsMedianPct,\n      bedrooms: row.bedrooms ?? null,\n      bathrooms: row.bathrooms ?? null,\n      sqft: row.sqft ?? null,\n      neighborhood: row.neighborhood || '',\n      by_owner: Boolean(row.by_owner),\n      lead_score: row.lead_score ?? 0,\n      url: row.url || ''\n    }\n  }));"
+      },
+      "id": "node-filter-deals",
+      "name": "Select Below-Median Deals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [[{ "node": "Set Deal Thresholds", "type": "main", "index": 0 }]]
+    },
+    "Set Deal Thresholds": {
+      "main": [[{ "node": "Fetch Craigslist Rentals", "type": "main", "index": 0 }]]
+    },
+    "Fetch Craigslist Rentals": {
+      "main": [[{ "node": "Select Below-Median Deals", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "craigslist" }, { "name": "rentals" }, { "name": "rapidapi" }]
+}

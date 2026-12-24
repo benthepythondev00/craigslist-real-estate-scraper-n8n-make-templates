@@ -1,0 +1,68 @@
+{
+  "name": "Craigslist Underpriced Rental Deal Alerts (RapidAPI)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {},
+      "mapper": {
+        "url": "https://craigslist-real-estate-scraper.p.rapidapi.com/",
+        "method": "post",
+        "headers": [
+          { "name": "Content-Type", "value": "application/json" },
+          { "name": "x-rapidapi-host", "value": "craigslist-real-estate-scraper.p.rapidapi.com" },
+          { "name": "x-rapidapi-key", "value": "{{YOUR_RAPIDAPI_KEY}}" }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"mode\":\"search\",\"city\":\"sfbay\",\"category\":\"apa\",\"minBedrooms\":2,\"maxPrice\":4500,\"maxListings\":10,\"includePhotos\":true,\"includeContactInfo\":true,\"includeLeadScore\":true}",
+        "parseResponse": true
+      },
+      "metadata": { "designer": { "x": 0, "y": 0 }, "expect": [] }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": { "array": "{{1.data}}" },
+      "metadata": { "designer": { "x": 300, "y": 0 } }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          { "name": "post_id", "value": "{{2.post_id}}" },
+          { "name": "title", "value": "{{2.title}}" },
+          { "name": "price", "value": "{{2.price}}" },
+          { "name": "median_group", "value": "{{2.medianGroup}}" },
+          { "name": "median_group_price", "value": "{{2.medianGroupPrice}}" },
+          { "name": "price_vs_median_pct", "value": "{{2.priceVsMedianPct}}" },
+          { "name": "possible_scam", "value": "{{2.possibleScam}}" },
+          { "name": "lead_score", "value": "{{2.lead_score}}" },
+          { "name": "url", "value": "{{2.url}}" }
+        ],
+        "scope": "roundtrip"
+      },
+      "filter": {
+        "name": "Below Median and Not Scam",
+        "conditions": [
+          [
+            { "a": "{{2.possibleScam}}", "b": false, "o": "boolean:equal" },
+            { "a": "{{2.priceVsMedianPct}}", "b": -10, "o": "number:lessorequal" }
+          ]
+        ]
+      },
+      "metadata": { "designer": { "x": 600, "y": 0 } }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": { "roundtrips": 1, "maxErrors": 3, "autoCommit": true, "sequential": false }
+  }
+}

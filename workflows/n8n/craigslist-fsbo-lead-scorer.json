@@ -1,0 +1,93 @@
+{
+  "name": "Craigslist FSBO & Rental Lead Scorer (RapidAPI)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Every 6 Hours Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "assign-city", "name": "city", "value": "sfbay", "type": "string" },
+            { "id": "assign-category", "name": "category", "value": "apa", "type": "string" },
+            { "id": "assign-listing-type", "name": "listingType", "value": "all", "type": "string" },
+            { "id": "assign-min-beds", "name": "minBedrooms", "value": 2, "type": "number" },
+            { "id": "assign-min-price", "name": "minPrice", "value": 1800, "type": "number" },
+            { "id": "assign-max-price", "name": "maxPrice", "value": 4500, "type": "number" },
+            { "id": "assign-max-listings", "name": "maxListings", "value": 10, "type": "number" },
+            { "id": "assign-min-score", "name": "minLeadScore", "value": 60, "type": "number" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-set-filters",
+      "name": "Set Search Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://craigslist-real-estate-scraper.p.rapidapi.com/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "x-rapidapi-host", "value": "craigslist-real-estate-scraper.p.rapidapi.com" },
+            { "name": "x-rapidapi-key", "value": "={{ $env.RAPIDAPI_KEY }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: 'search', city: $json.city, category: $json.category, listingType: $json.listingType, minBedrooms: $json.minBedrooms, minPrice: $json.minPrice, maxPrice: $json.maxPrice, maxListings: $json.maxListings, includePhotos: true, includeContactInfo: true, includeLeadScore: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "node-rapidapi-call",
+      "name": "Fetch Craigslist Listings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const filters = $('Set Search Filters').first().json || {};\nconst minScore = Number(filters.minLeadScore ?? 60);\nconst raw = $input.all().flatMap((item) => (Array.isArray(item.json) ? item.json : [item.json]));\nreturn raw\n  .filter((row) => row && row.post_id && row.possibleScam !== true && Number(row.lead_score ?? 0) >= minScore)\n  .sort((a, b) => Number(b.lead_score ?? 0) - Number(a.lead_score ?? 0))\n  .map((row) => ({\n    json: {\n      scraped_at: row.scraped_at || new Date().toISOString(),\n      post_id: row.post_id,\n      title: row.title || '',\n      price: row.price ?? null,\n      bedrooms: row.bedrooms ?? null,\n      bathrooms: row.bathrooms ?? null,\n      sqft: row.sqft ?? null,\n      neighborhood: row.neighborhood || row.location || '',\n      by_owner: Boolean(row.by_owner),\n      lead_score: row.lead_score ?? 0,\n      price_vs_median_pct: row.priceVsMedianPct ?? null,\n      median_group: row.medianGroup || '',\n      median_group_price: row.medianGroupPrice ?? null,\n      phone_numbers: Array.isArray(row.phone_numbers) ? row.phone_numbers.join(', ') : '',\n      emails: Array.isArray(row.emails) ? row.emails.join(', ') : '',\n      reply_link: row.reply_link || '',\n      url: row.url || ''\n    }\n  }));"
+      },
+      "id": "node-score-and-rank",
+      "name": "Filter Scams and Rank Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours Trigger": {
+      "main": [[{ "node": "Set Search Filters", "type": "main", "index": 0 }]]
+    },
+    "Set Search Filters": {
+      "main": [[{ "node": "Fetch Craigslist Listings", "type": "main", "index": 0 }]]
+    },
+    "Fetch Craigslist Listings": {
+      "main": [[{ "node": "Filter Scams and Rank Leads", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "craigslist" }, { "name": "real-estate" }, { "name": "rapidapi" }]
+}
